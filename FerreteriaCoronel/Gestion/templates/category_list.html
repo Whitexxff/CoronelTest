@@ -16,9 +16,13 @@
                     <td>{{ cat.descripcion|default:"-" }}</td>
                     <td class="text-end">
                         <a href="{% url 'category_edit' cat.id %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i></a>
-                        <form action="{% url 'category_delete' cat.id %}" method="POST" class="d-inline" onsubmit="return confirm('¿Borrar categoría?');">
+                        
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="confirmarBorrado({{ cat.id }}, '{{ cat.nombre }}', 'categoría')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        
+                        <form id="form-delete-{{ cat.id }}" action="{% url 'category_delete' cat.id %}" method="POST" style="display:none;">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
                         </form>
                     </td>
                 </tr>
@@ -29,4 +33,24 @@
         </table>
     </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    function confirmarBorrado(id, nombre, tipo) {
+        Swal.fire({
+            title: '¿Estás seguro?',
+            text: "Se eliminará permanentemente la " + tipo + " " + nombre,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('form-delete-' + id).submit();
+            }
+        })
+    }
+</script>
 {% endblock %}

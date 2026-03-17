@@ -11,7 +11,8 @@ import json
 import os
 from .models import Producto, Venta, DetalleVenta, Categoria, Proveedor
 from .forms import ProductoForm, CategoriaForm, ProveedorForm
-
+import csv
+import io
 # --- DASHBOARD & UTILS ---
 def dashboard_view(request):
     hoy = timezone.now().date()
@@ -278,3 +279,110 @@ def supplier_delete_view(request, pk):
         prov.delete()
         messages.warning(request, "Proveedor eliminado.")
     return redirect('supplier_list')
+
+# ==========================================
+#          EXPORTAR E IMPORTAR CSV
+# ==========================================
+def export_inventory_csv(request):
+    # Configuramos la respuesta para que se descargue un archivo CSV
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="inventario.csv"'
+    
+    # Agregamos BOM para que Excel (en Windows) reconozca los tildes y ñ correctamente
+    response.write('\ufeff'.encode('utf8'))
+    
+    # Usamos punto y coma porque el Excel latinoamericano usa la coma para decimales
+    writer = csv.writer(response, delimiter=';') 
+    writer.writerow(['Codigo', 'Nombre', 'Categoria', 'Precio', 'Stock'])
+    
+    productos = Producto.objects.filter(activo=True)
+    for p in productos:
+        cat_nombre = p.categoria.nombre if p.categoria else 'General'
+        writer.writerow([p.codigo, p.nombre, cat_nombre, p.precio, p.stock_actual])
+        
+    return response
+
+def import_inventory_csv(request):
+    if request.method == 'POST' and request.FILES.get('archivo_csv'):
+        csv_file = request.FILES['archivo_csv']
+        
+        # Filtro de seguridad 1: Extensión
+        if not csv_file.name.endswith('.csv'):
+            messages.error(request, "El archivo debe tener formato .csv")
+            return redirect('inventory')
+            
+        try:
+            # Filtro de seguridad 2: Decodificación segura
+            data_set = csv_file.read().decode('utf-8-sig')
+            io_string = io.StringIO(data_set)
+            
+            # Detectar el separador (algunos exportan con coma, otros con punto y coma)
+            primera_linea = io_string.readline()
+            delimitador = ';' if ';' in primera_linea else ','
+            io_string.seek(0)
+            
+            reader = csv.reader(io_string, delimiter=delimitador)
+            header = next(reader, None)
+            
+            if not header:
+                messages.error(request, "El archivo parece estar vacío.")
+                return redirect('inventory')
+            
+            # Normalizamos los encabezados eliminando espacios y poniéndolos en minúscula
+            header = [str(h).strip().lower() for h in header]
+            
+            # Filtro de seguridad 3: Columnas mínimas requeridas
+            if 'codigo' not in header or 'nombre' not in header or 'precio' not in header:
+                messages.error(request, "El CSV debe contener al menos las columnas: 'codigo', 'nombre' y 'precio'.")
+                return redirect('inventory')
+
+            idx_codigo = header.index('codigo')
+            idx_nombre = header.index('nombre')
+            idx_precio = header.index('precio')
+            idx_stock = header.index('stock') if 'stock' in header else -1
+            
+            nuevos, actualizados = 0, 0
+            
+            # Usamos atomic para evitar que se guarde a medias si algo explota
+            with transaction.atomic():
+                for row in reader:
+                    # Ignoramos filas rotas
+                    if len(row) <= idx_precio: continue 
+                    
+                    codigo = str(row[idx_codigo]).strip()
+                    nombre = str(row[idx_nombre]).strip()
+                    
+                    if not codigo or not nombre: continue
+                    
+                    # Filtro de seguridad 4: Conversión segura de números
+                    try:
+                        precio_str = str(row[idx_precio]).replace('$', '').replace('.', '').replace(',', '').strip()
+                        precio = float(precio_str)
+                    except ValueError:
+                        continue # Si el precio es letra o basura, nos saltamos el producto
+                        
+                    stock = 0
+                    if idx_stock >= 0:
+                        try:
+                            stock = int(str(row[idx_stock]).strip())
+                        except ValueError:
+                            pass
+                    
+                    # Actualiza el producto si el código existe, o lo crea si es nuevo
+                    producto, creado = Producto.objects.update_or_create(
+                        codigo=codigo,
+                        defaults={'nombre': nombre, 'precio': precio, 'activo': True}
+                    )
+                    
+                    if creado:
+                        producto.stock_actual = stock
+                        producto.save()
+                        nuevos += 1
+                    else:
+                        actualizados += 1
+            
+            messages.success(request, f"Importación exitosa: {nuevos} productos nuevos y {actualizados} actualizados.")
+        except Exception as e:
+            messages.error(request, f"Error al procesar el archivo. Revisa el formato. Detalles: {str(e)}")
+            
+    return redirect('inventory')

@@ -37,4 +37,7 @@ urlpatterns = [
     path('proveedores/nuevo/', views.supplier_create_view, name='supplier_create'),
     path('proveedores/editar/<int:pk>/', views.supplier_edit_view, name='supplier_edit'),
     path('proveedores/borrar/<int:pk>/', views.supplier_delete_view, name='supplier_delete'),
+    # Importacion y Exportacion
+    path('inventario/exportar/', views.export_inventory_csv, name='export_inventory'),
+    path('inventario/importar/', views.import_inventory_csv, name='import_inventory'),
 ]
