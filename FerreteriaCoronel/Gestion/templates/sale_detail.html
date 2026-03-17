@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* ESTILOS PARA IMPRESIÓN */
+    @media print {
+        /* Ocultar todo lo que no sea la boleta */
+        body * { visibility: hidden; }
+        .navbar, .btn, .no-print { display: none !important; }
+        
+        /* Mostrar solo el área del ticket */
+        #printableArea, #printableArea * {
+            visibility: visible;
+        }
+        #printableArea {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="mb-3">
+            <a href="{% url 'history' %}" class="btn btn-secondary no-print">
+                <i class="fas fa-arrow-left"></i> Volver
+            </a>
+            <button onclick="window.print()" class="btn btn-primary no-print float-end">
+                <i class="fas fa-print"></i> Imprimir Comprobante
+            </button>
+        </div>
+
+        <div class="card shadow" id="printableArea">
+            <div class="card-header bg-white text-center py-4">
+                <h2 class="fw-bold">FERRETERÍA CORONEL</h2>
+                <p class="mb-0">Comprobante de Venta #{{ venta.id }}</p>
+                <small class="text-muted">{{ venta.fecha|date:"d/m/Y H:i" }}</small>
+            </div>
+            
+            <div class="card-body">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Producto</th>
+                            <th class="text-center">Cant.</th>
+                            <th class="text-end">P. Unit</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for detalle in venta.detalles.all %}
+                        <tr>
+                            <td>{{ detalle.producto.nombre }}</td>
+                            <td class="text-center">{{ detalle.cantidad }}</td>
+                            <td class="text-end">${{ detalle.precio_unitario }}</td>
+                            <td class="text-end">${{ detalle.subtotal }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold fs-5">
+                            <td colspan="3" class="text-end">TOTAL A PAGAR:</td>
+                            <td class="text-end">${{ venta.total }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                
+                <div class="text-center mt-5">
+                    <p>¡Gracias por su preferencia!</p>
+                    <small class="text-muted">Conserve este documento para cambios o devoluciones.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

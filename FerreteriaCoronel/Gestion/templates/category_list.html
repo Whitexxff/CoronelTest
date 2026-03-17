@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-tags"></i> Categorías</h2>
+    <a href="{% url 'category_create' %}" class="btn btn-primary"><i class="fas fa-plus"></i> Nueva Categoría</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <table class="table table-hover">
+            <thead class="table-light"><tr><th>Nombre</th><th>Descripción</th><th class="text-end">Acciones</th></tr></thead>
+            <tbody>
+                {% for cat in categorias %}
+                <tr>
+                    <td class="fw-bold">{{ cat.nombre }}</td>
+                    <td>{{ cat.descripcion|default:"-" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'category_edit' cat.id %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i></a>
+                        <form action="{% url 'category_delete' cat.id %}" method="POST" class="d-inline" onsubmit="return confirm('¿Borrar categoría?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3" class="text-center text-muted">No hay categorías registradas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

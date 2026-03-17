@@ -1,0 +1,355 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* === ESTILOS GENERALES === */
+    body { overflow: hidden; background-color: #F3F4F6; }
+
+    .pos-container {
+        padding: 20px;
+        /* AJUSTE FINAL: Restamos 180px para dejar mucho espacio abajo */
+        height: calc(100vh - 180px);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        color: #1f2937;
+        box-sizing: border-box;
+    }
+
+    /* Título de la página */
+    .page-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 20px;
+        height: 30px; 
+    }
+
+    .pos-grid {
+        display: flex;
+        gap: 24px;
+        /* La grilla ocupa el 100% del contenedor padre (menos el titulo) */
+        height: calc(100% - 50px); 
+    }
+
+    /* === COLUMNA IZQUIERDA === */
+    .left-panel {
+        width: 35%;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .card-white {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        border: 1px solid #E5E7EB;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .input-group-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #9CA3AF;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .input-pill {
+        background: white;
+        border: 1px solid #D1D5DB;
+        border-radius: 999px;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        transition: all 0.2s;
+    }
+    .input-pill:focus-within {
+        border-color: #10B981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+    .input-pill input {
+        border: none;
+        outline: none;
+        width: 100%;
+        font-size: 0.95rem;
+        color: #374151;
+        margin-left: 10px;
+    }
+    .input-pill i.icon-left { color: #9CA3AF; font-size: 1rem; }
+    .btn-add-client {
+        color: #10B981;
+        font-size: 1.2rem;
+        cursor: pointer;
+        margin-left: auto;
+    }
+
+    /* Dropdown Resultados */
+    .search-wrapper { position: relative; }
+    #dropdown-resultados {
+        position: absolute;
+        top: 110%; left: 0; width: 100%;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+        z-index: 50;
+        max-height: 300px;
+        overflow-y: auto;
+        display: none;
+    }
+    #dropdown-resultados.active { display: block; }
+    .result-item {
+        padding: 12px 20px;
+        border-bottom: 1px solid #f3f4f6;
+        cursor: pointer;
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    .result-item:hover { background-color: #F0FDFA; }
+
+    /* === COLUMNA DERECHA === */
+    .right-panel {
+        width: 65%;
+        display: flex;
+        flex-direction: column;
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #E5E7EB;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .ticket-header {
+        padding: 20px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #E5E7EB;
+    }
+    .ticket-title { font-weight: 700; font-size: 1.1rem; color: #111827; display: flex; align-items: center; gap: 8px; }
+    .items-badge {
+        background: white;
+        border: 1px solid #E5E7EB;
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #374151;
+    }
+
+    .table-header {
+        background: #F9FAFB;
+        padding: 12px 24px;
+        display: flex;
+        border-bottom: 1px solid #E5E7EB;
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #6B7280;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .ticket-body {
+        flex: 1;
+        overflow-y: auto;
+        position: relative;
+    }
+    
+    .empty-cart {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: #9CA3AF;
+    }
+    .empty-cart i { font-size: 3rem; margin-bottom: 1rem; color: #D1D5DB; }
+
+    .ticket-footer {
+        padding: 24px;
+        border-top: 1px solid #E5E7EB;
+        background: white;
+    }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+    .label-total { font-weight: 600; color: #4B5563; font-size: 1rem; }
+    .amount-total { font-weight: 800; color: #111827; font-size: 1.8rem; }
+
+    .actions-grid { display: flex; gap: 12px; }
+    
+    .btn-pos-confirm {
+        flex: 2;
+        background-color: #A7F3D0;
+        color: #064E3B;
+        border: none;
+        border-radius: 8px;
+        padding: 14px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        transition: 0.2s;
+    }
+    .btn-pos-confirm:hover { background-color: #6EE7B7; }
+
+    .btn-pos-print {
+        flex: 0 0 60px;
+        background: white;
+        border: 1px solid #374151;
+        color: #374151;
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.2rem;
+        cursor: pointer;
+    }
+    .btn-pos-print:hover { background: #F3F4F6; }
+
+    .btn-pos-cancel {
+        flex: 1;
+        background: white;
+        border: 1px solid #FCA5A5;
+        color: #EF4444;
+        border-radius: 8px;
+        padding: 14px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        transition: 0.2s;
+    }
+    .btn-pos-cancel:hover { background: #FEF2F2; }
+</style>
+
+<div class="pos-container">
+    <h1 class="page-title">Resumen General</h1>
+
+    <div class="pos-grid">
+        <div class="left-panel">
+            <div class="card-white">
+                <label class="input-group-label">Cliente</label>
+                <div class="input-pill">
+                    <i class="far fa-user icon-left"></i>
+                    <input type="text" placeholder="RUT o Nombre...">
+                    <i class="fas fa-plus-circle btn-add-client"></i>
+                </div>
+            </div>
+            <div class="card-white search-wrapper" style="overflow: visible;">
+                <label class="input-group-label">Buscar Productos</label>
+                <div class="input-pill">
+                    <i class="fas fa-search icon-left"></i>
+                    <input type="text" id="buscador" placeholder="Escanear código o escribir nombre..." autocomplete="off">
+                </div>
+                <div id="dropdown-resultados"></div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="ticket-header">
+                <div class="ticket-title"><i class="fas fa-receipt text-muted" style="font-size: 0.9rem;"></i> Venta Actual</div>
+                <div class="items-badge">Items: <span id="item-count">0</span></div>
+            </div>
+            <div class="table-header">
+                <div style="width: 50%;">Producto</div>
+                <div style="width: 20%; text-align: center;">Cant.</div>
+                <div style="width: 30%; text-align: right;">Subtotal</div>
+            </div>
+            <div class="ticket-body">
+                <ul id="lista-carrito" class="list-group list-group-flush"></ul>
+                <div id="empty-state" class="empty-cart">
+                    <i class="fas fa-shopping-basket"></i>
+                    <h6 style="font-weight: 700; color: #4B5563; margin-bottom: 5px;">Carrito Vacío</h6>
+                    <small>Agregue productos para comenzar</small>
+                </div>
+            </div>
+            <div class="ticket-footer">
+                <div class="total-row">
+                    <span class="label-total">Total a Pagar</span>
+                    <span class="amount-total" id="total-display">$0</span>
+                </div>
+                <div class="actions-grid">
+                    <button onclick="finalizarVenta()" class="btn-pos-confirm">CONFIRMAR</button>
+                    <button onclick="generarPresupuesto()" class="btn-pos-print"><i class="fas fa-print"></i></button>
+                    <button onclick="cancelarVenta()" class="btn-pos-cancel">CANCELAR</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const productos = {{ productos_json|safe }};
+    let carrito = [];
+    const inputBuscador = document.getElementById('buscador');
+    const dropdown = document.getElementById('dropdown-resultados');
+
+    inputBuscador.addEventListener('input', (e) => {
+        const term = e.target.value.toLowerCase();
+        if (term.length < 1) { dropdown.classList.remove('active'); return; }
+        const filtrados = productos.filter(p => p.nombre.toLowerCase().includes(term) || p.codigo.toLowerCase().includes(term));
+        if (filtrados.length > 0) {
+            dropdown.innerHTML = filtrados.slice(0, 5).map(p => `
+                <div class="result-item" onclick="seleccionarProducto(${p.id})">
+                    <div><div class="fw-bold text-dark small">${p.nombre}</div><small class="text-muted" style="font-size: 0.75rem;">${p.codigo}</small></div>
+                    <div class="fw-bold" style="color: #0d9488;">$${p.precio}</div>
+                </div>
+            `).join('');
+            dropdown.classList.add('active');
+        } else { dropdown.classList.remove('active'); }
+    });
+    document.addEventListener('click', (e) => { if (!inputBuscador.contains(e.target) && !dropdown.contains(e.target)) dropdown.classList.remove('active'); });
+    function seleccionarProducto(id) { inputBuscador.value = ''; dropdown.classList.remove('active'); agregarAlCarro(id); inputBuscador.focus(); }
+    
+    function agregarAlCarro(id) {
+        const prod = productos.find(p => p.id === id);
+        const enCarro = carrito.find(i => i.id === id);
+        if (enCarro) {
+            if(enCarro.cantidad + 1 > prod.stock) return Swal.fire('Stock', 'No hay suficiente stock', 'warning');
+            enCarro.cantidad++;
+        } else {
+            if(prod.stock < 1) return Swal.fire('Stock', 'Sin stock', 'warning');
+            carrito.push({ ...prod, cantidad: 1 });
+        }
+        actualizarUI();
+    }
+    function actualizarUI() {
+        const lista = document.getElementById('lista-carrito');
+        const emptyState = document.getElementById('empty-state');
+        const totalDisplay = document.getElementById('total-display');
+        const itemCount = document.getElementById('item-count');
+        let total = 0, count = 0;
+        lista.innerHTML = '';
+        if (carrito.length === 0) { emptyState.style.display = 'block'; } 
+        else {
+            emptyState.style.display = 'none';
+            carrito.forEach(item => {
+                total += item.precio * item.cantidad; count += item.cantidad;
+                const li = document.createElement('li');
+                li.className = 'list-group-item d-flex align-items-center py-3 border-bottom';
+                li.innerHTML = `
+                    <div style="width: 50%;" class="d-flex align-items-center gap-2">
+                        <button class="btn btn-sm text-danger border-0 p-0" onclick="eliminarDelCarro(${item.id})"><i class="fas fa-times-circle"></i></button>
+                        <div><div class="fw-bold text-dark small">${item.nombre}</div><small class="text-muted" style="font-size: 0.7rem;">${item.codigo}</small></div>
+                    </div>
+                    <div style="width: 20%;" class="text-center"><span class="fw-bold text-dark bg-light px-2 py-1 rounded border small">${item.cantidad}</span></div>
+                    <div style="width: 30%;" class="text-end fw-bold text-dark small">$${(item.precio * item.cantidad).toLocaleString()}</div>
+                `;
+                lista.appendChild(li);
+            });
+        }
+        totalDisplay.innerText = `$${total.toLocaleString()}`; itemCount.innerText = count;
+    }
+    function eliminarDelCarro(id) { carrito = carrito.filter(i => i.id !== id); actualizarUI(); }
+    function cancelarVenta() { if(carrito.length>0){ carrito=[]; actualizarUI(); }}
+    function generarPresupuesto() { if(carrito.length===0) return Swal.fire('Error', 'Vacío', 'warning'); Swal.fire('Presupuesto', 'Imprimiendo...', 'info'); }
+    function finalizarVenta() {
+        if(carrito.length===0) return Swal.fire('Error', 'Vacío', 'warning');
+        fetch("{% url 'procesar_venta' %}", { method: "POST", headers: {'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json'}, body: JSON.stringify({ carrito: carrito }) })
+        .then(r=>r.json()).then(d=>{ if(d.status==='ok') Swal.fire('Venta Exitosa', '', 'success').then(()=>location.reload()); else Swal.fire('Error', d.mensaje, 'error'); });
+    }
+</script>
+{% endblock %}

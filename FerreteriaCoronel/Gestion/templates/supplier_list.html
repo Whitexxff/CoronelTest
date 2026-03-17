@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="mb-0 fw-bold text-dark">Proveedores Registrados</h4>
+    <a href="{% url 'supplier_create' %}" class="btn btn-dark shadow-sm rounded-pill px-4">
+        <i class="fas fa-plus"></i> Nuevo
+    </a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th class="border-0 rounded-start">Empresa</th>
+                <th class="border-0">Contacto</th>
+                <th class="border-0">Teléfono</th>
+                <th class="border-0 text-end rounded-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for prov in proveedores %}
+            <tr>
+                <td class="fw-bold">{{ prov.nombre_empresa }}</td>
+                <td>
+                    <div class="d-flex flex-column">
+                        <span class="text-dark">{{ prov.nombre_contacto }}</span>
+                        <small class="text-muted">{{ prov.email|default:"Sin correo" }}</small>
+                    </div>
+                </td>
+                <td>
+                    <a href="https://wa.me/{{ prov.telefono }}" target="_blank" class="badge bg-success text-decoration-none p-2 rounded-pill">
+                        <i class="fab fa-whatsapp"></i> {{ prov.telefono }}
+                    </a>
+                </td>
+                <td class="text-end">
+                    <a href="{% url 'supplier_edit' prov.id %}" class="btn btn-light btn-sm rounded-circle text-primary"><i class="fas fa-edit"></i></a>
+                    <button class="btn btn-light btn-sm rounded-circle text-danger" onclick="confirmarBorrado({{ prov.id }}, '{{ prov.nombre_empresa }}', 'proveedor')"><i class="fas fa-trash"></i></button>
+                    <form id="form-delete-{{ prov.id }}" action="{% url 'supplier_delete' prov.id %}" method="POST" style="display:none;">{% csrf_token %}</form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center py-5">No hay proveedores.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

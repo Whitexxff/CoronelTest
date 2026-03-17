@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase small fw-bold">Ventas Hoy</h6>
+                    <div class="d-flex align-items-baseline gap-2">
+                        <h2 class="fw-bold mb-0">${{ venta_hoy }}</h2>
+                        {% if porcentaje >= 0 %}
+                            <small class="text-success fw-bold bg-success-subtle px-2 rounded-pill">
+                                <i class="fas fa-arrow-up"></i> {{ porcentaje|floatformat:1 }}% vs ayer
+                            </small>
+                        {% else %}
+                            <small class="text-danger fw-bold bg-danger-subtle px-2 rounded-pill">
+                                <i class="fas fa-arrow-down"></i> {{ porcentaje|floatformat:1 }}% vs ayer
+                            </small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase small fw-bold">Productos Activos</h6>
+                    <h2 class="fw-bold mb-0">{{ total_productos }}</h2>
+                    <small class="text-muted">En inventario general</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase small fw-bold">Transacciones Hoy</h6>
+                    <h2 class="fw-bold mb-0">{{ ordenes_pendientes }}</h2>
+                    <small class="text-muted">Boletas generadas</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-7 mb-4 mb-lg-0">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">Top Productos Vendidos (Hoy)</h5>
+                    <span class="badge bg-primary-subtle text-primary">Top 5</span>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    <div style="height: 250px;">
+                        <canvas id="topProductsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0">⚠️ Alertas de Stock</h5>
+                    <span class="badge bg-danger rounded-pill">{{ lista_criticos.count }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <div style="max-height: 280px; overflow-y: auto;">
+                        <ul class="list-group list-group-flush">
+                            {% for prod in lista_criticos %}
+                            <li class="list-group-item px-4 py-3 border-bottom border-light">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="bg-danger-subtle text-danger p-2 rounded">
+                                            <i class="fas fa-box-open"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 fw-bold text-dark">{{ prod.nombre }}</h6>
+                                            <small class="text-muted">Quedan: <span class="text-danger fw-bold">{{ prod.stock_actual }} u.</span></small>
+                                        </div>
+                                    </div>
+                                    
+                                    <a href="{% url 'inventory' %}?q={{ prod.codigo }}" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                                        Revisar
+                                    </a>
+                                </div>
+                            </li>
+                            {% empty %}
+                            <li class="list-group-item text-center py-5 text-muted">
+                                <i class="fas fa-check-circle text-success fs-1 mb-2"></i>
+                                <p class="mb-0">Todo en orden. No hay stock crítico.</p>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white border-0 pt-4 px-4">
+            <h5 class="fw-bold mb-0">Últimas Ventas Realizadas</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th class="ps-4">ID Transacción</th>
+                            <th>Fecha/Hora</th>
+                            <th>Total</th>
+                            <th class="text-end pe-4">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for venta in ultimas_ventas %}
+                        <tr>
+                            <td class="ps-4 text-primary fw-bold">#{{ venta.id }}</td>
+                            <td>{{ venta.fecha|date:"d/m - H:i" }} hs</td>
+                            <td class="fw-bold">${{ venta.total }}</td>
+                            <td class="text-end pe-4">
+                                <a href="{% url 'sale_detail' venta.id %}" class="btn btn-sm btn-light border">
+                                    Ver Detalle
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center py-4">No hay ventas registradas aún.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ctx = document.getElementById('topProductsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar', // Barra normal
+        data: {
+            labels: {{ nombres_top|safe }},
+            datasets: [{
+                label: 'Unidades Vendidas',
+                data: {{ cantidades_top|safe }},
+                backgroundColor: '#5d87ff', // Azul similar al de la imagen
+                borderRadius: 5, // Bordes redondeados en las barras
+                barThickness: 20, // Grosor de barra
+            }]
+        },
+        options: {
+            indexAxis: 'y', // ESTO LO HACE HORIZONTAL
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false } // Ocultar leyenda
+            },
+            scales: {
+                x: { grid: { display: false } }, // Quitar grilla vertical
+                y: { grid: { display: false } }  // Quitar grilla horizontal
+            }
+        }
+    });
+</script>
+{% endblock %}

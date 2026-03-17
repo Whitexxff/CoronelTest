@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Nuevo Producto{% endblock %}
+
+{% block content %}
+<style>
+    /* ... (Tus estilos anteriores se mantienen igual) ... */
+    
+    /* Estilos Formulario */
+    .form-card {
+        background: white; border-radius: 20px; padding: 40px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); max-width: 1000px; margin: 0 auto;
+    }
+    .form-title { color: #374151; font-weight: 700; font-size: 1.5rem; margin-bottom: 30px; display: flex; align-items: center; gap: 10px; }
+    .custom-label { font-weight: 600; color: #6B7280; font-size: 0.9rem; margin-bottom: 8px; }
+    .custom-input, .custom-select { border-radius: 50px; padding: 12px 20px; border: 1px solid #D1D5DB; width: 100%; color: #374151; transition: border-color 0.2s; }
+    .custom-input:focus, .custom-select:focus { border-color: #0d9488; outline: none; box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1); }
+    .btn-save { background-color: #D1FAE5; color: #065F46; border: none; padding: 12px 30px; border-radius: 50px; font-weight: 700; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+    .btn-save:hover { background-color: #A7F3D0; }
+    .btn-cancel { background-color: white; color: #374151; border: 2px solid #374151; padding: 12px 30px; border-radius: 50px; font-weight: 700; display: flex; align-items: center; gap: 8px; transition: 0.2s; text-decoration: none; }
+    .btn-cancel:hover { background-color: #F3F4F6; color: #111827; }
+
+    /* Radio Buttons estilo Toggle */
+    .unit-toggle-group { display: flex; border: 1px solid #D1D5DB; border-radius: 50px; overflow: hidden; width: fit-content; cursor: pointer; }
+    .unit-btn { padding: 10px 24px; background: white; border: none; border-right: 1px solid #D1D5DB; font-weight: 600; color: #374151; transition: all 0.2s; }
+    .unit-btn:last-child { border-right: none; }
+    
+    /* Clase para el botón activo */
+    .unit-btn.active { background: #F3F4F6; color: #111827; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+</style>
+
+<div class="module-container fade-in d-flex align-items-center justify-content-center">
+    
+    <div class="form-card w-100">
+        <h2 class="form-title">
+            <i class="fas fa-plus-square text-teal" style="color: #0d9488;"></i> Registrar Nuevo Producto
+        </h2>
+
+        <form method="POST" id="productoForm">
+            {% csrf_token %}
+            
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <label class="custom-label">Código del Producto</label>
+                    {{ form.codigo }}
+                </div>
+                <div class="col-md-4">
+                    <label class="custom-label">Nombre del Producto</label>
+                    {{ form.nombre }}
+                </div>
+                <div class="col-md-3">
+                    <label class="custom-label">Marca</label>
+                    <input type="text" name="marca" class="custom-input">
+                </div>
+                <div class="col-md-2">
+                    <label class="custom-label">Categoría</label>
+                    {{ form.categoria }}
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <label class="custom-label">Proveedor</label>
+                    {{ form.proveedor }}
+                </div>
+                <div class="col-md-3">
+                    <label class="custom-label">Precio</label>
+                    {{ form.precio }}
+                </div>
+                <div class="col-md-2">
+                    <label class="custom-label">Stock Inicial</label>
+                    {{ form.stock_actual }}
+                </div>
+                <div class="col-md-3">
+                    <label class="custom-label">Stock Crítico</label>
+                    {{ form.stock_critico }}
+                </div>
+            </div>
+
+            <div class="row mb-5">
+                <div class="col-12">
+                    <label class="custom-label d-block">Unidad de venta</label>
+                    
+                    <input type="hidden" name="unidad_medida" id="unidad_input" value="UNIDAD">
+
+                    <div class="unit-toggle-group">
+                        <button type="button" class="unit-btn active" onclick="seleccionarUnidad('UNIDAD', this)">Unidad</button>
+                        <button type="button" class="unit-btn" onclick="seleccionarUnidad('METRO', this)">Metro</button>
+                        <button type="button" class="unit-btn" onclick="seleccionarUnidad('KILO', this)">Kilo</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-3 border-top pt-4">
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-save"></i> Guardar
+                </button>
+                <a href="{% url 'inventory' %}" class="btn-cancel">
+                    <i class="fas fa-times-circle"></i> Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // 1. Estilos para inputs Django
+    document.querySelectorAll('input[type="text"], input[type="number"]').forEach(input => {
+        input.classList.add('custom-input');
+    });
+    document.querySelectorAll('select').forEach(select => {
+        select.classList.add('custom-select');
+    });
+
+    // 2. Lógica para los botones de Unidad
+    function seleccionarUnidad(valor, btnElement) {
+        // Actualizar el input oculto
+        document.getElementById('unidad_input').value = valor;
+        
+        // Remover clase 'active' de todos los botones
+        document.querySelectorAll('.unit-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // Agregar clase 'active' al botón clickeado
+        btnElement.classList.add('active');
+    }
+</script>
+{% endblock %}

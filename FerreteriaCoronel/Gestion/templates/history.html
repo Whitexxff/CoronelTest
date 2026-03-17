@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}Historial de Ventas{% endblock %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    /* Estilos para igualar la imagen del Historial */
+    
+    /* Tarjetas de Resumen (KPIs) */
+    .kpi-card {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        border: 1px solid #E5E7EB;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .kpi-label { color: #6B7280; font-size: 0.9rem; margin-bottom: 5px; font-weight: 500; }
+    .kpi-value { font-size: 2rem; font-weight: 700; color: #111827; margin: 0; letter-spacing: -0.5px; }
+
+    /* Contenedores de Gráficos */
+    .chart-container {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        border: 1px solid #E5E7EB;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        height: 350px; /* Altura fija para igualar imagen */
+    }
+    .chart-title { font-weight: 600; color: #374151; margin-bottom: 20px; font-size: 1rem; }
+
+    /* Buscador y Filtros */
+    .search-input {
+        border-radius: 50px;
+        border: 1px solid #D1D5DB;
+        padding: 10px 20px 10px 45px; /* Espacio para el icono */
+        width: 100%;
+        background: white;
+    }
+    .btn-date-filter {
+        background: white;
+        border: 1px solid #D1D5DB;
+        border-radius: 50px;
+        padding: 10px 20px;
+        color: #6B7280;
+        font-weight: 500;
+        display: flex; align-items: center; gap: 8px;
+    }
+
+    /* Tabla de Transacciones */
+    .tx-table-card {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #E5E7EB;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        overflow: hidden;
+    }
+    .tx-header {
+        background: white;
+        padding: 20px 24px;
+        border-bottom: 1px solid #E5E7EB;
+    }
+    
+    .clean-table thead th {
+        background-color: #F3F4F6;
+        color: #6B7280;
+        font-weight: 700;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        border: none;
+        padding: 12px 24px;
+    }
+    .clean-table tbody td {
+        border-bottom: 1px solid #F3F4F6;
+        padding: 16px 24px;
+        color: #374151;
+        font-size: 0.9rem;
+        vertical-align: middle;
+    }
+    
+    /* Badges y Botones */
+    .status-badge { padding: 4px 12px; border-radius: 50px; font-size: 0.75rem; font-weight: 600; }
+    .status-completed { background: #ECFDF5; color: #059669; } /* Verde */
+    
+    .action-btn { color: #6B7280; font-size: 1.2rem; margin-left: 10px; cursor: pointer; transition: 0.2s; text-decoration: none; }
+    .action-btn:hover { color: #111827; }
+</style>
+
+<div class="module-container fade-in">
+    
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <span class="kpi-label">Ventas hoy</span>
+                <h3 class="kpi-value">${{ total_hoy|default:"0" }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <span class="kpi-label">Tickets Emitidos</span>
+                <h3 class="kpi-value">{{ cantidad_hoy|default:"0" }}</h3>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="kpi-card">
+                <span class="kpi-label">Margen de Ganancia</span>
+                <h3 class="kpi-value">45%</h3> </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4 mb-lg-0">
+            <div class="chart-container">
+                <h5 class="chart-title">Top 3 Ventas Por Categorías de Producto</h5>
+                <div style="height: 250px; width: 100%;">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="chart-container">
+                <h5 class="chart-title">Tendencias de Ingresos</h5>
+                <div style="height: 250px; width: 100%;">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div style="width: 350px; position: relative;">
+            <i class="fas fa-search text-muted position-absolute" style="left: 15px; top: 50%; transform: translateY(-50%);"></i>
+            <input type="text" class="search-input" placeholder="Buscar ticket...">
+        </div>
+        <button class="btn-date-filter">
+            <i class="far fa-calendar-alt"></i> Dia / Mes / Año
+        </button>
+    </div>
+
+    <div class="tx-table-card">
+        <div class="tx-header">
+            <h5 class="mb-0 fw-bold">Detalles de Transacción</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table clean-table mb-0">
+                <thead>
+                    <tr>
+                        <th>#ID Venta</th>
+                        <th>Fecha</th>
+                        <th>Detalles</th>
+                        <th>Total</th>
+                        <th>Método</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for venta in ventas %}
+                    <tr>
+                        <td class="fw-bold text-primary">#TK-{{ venta.id }}</td>
+                        <td>{{ venta.fecha|date:"d/m - H:i" }}</td>
+                        <td>
+                            {% with primer=venta.detalles.first %}
+                                {{ primer.producto.nombre }} 
+                                {% if venta.detalles.count > 1 %}
+                                    <small class="text-muted">+ {{ venta.detalles.count|add:"-1" }} más</small>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td class="fw-bold text-dark">${{ venta.total }}</td>
+                        <td>{{ venta.metodo_pago|default:"Efectivo" }}</td>
+                        <td><span class="status-badge status-completed">Completado</span></td>
+                        <td class="text-end">
+                            <a href="{% url 'sale_detail' venta.id %}" class="action-btn" title="Ver Detalle"><i class="far fa-eye"></i></a>
+                            <button class="action-btn border-0 bg-transparent" title="Imprimir" onclick="window.open('{% url 'sale_detail' venta.id %}?print=true', '_blank')"><i class="fas fa-print"></i></button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">No hay transacciones registradas aún.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. Gráfico de Barras (Categorías) - Colores de la imagen (Azul verdoso)
+    const ctxBar = document.getElementById('barChart').getContext('2d');
+    new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+            labels: ['Herramientas', 'Construcción', 'Plomería'],
+            datasets: [{
+                label: 'Porcentaje',
+                data: [80, 5, 2], // Datos de ejemplo (puedes inyectar reales desde Django)
+                backgroundColor: ['#5F9EA0', '#488A83', '#1A535C'],
+                borderRadius: 5,
+                barPercentage: 0.6
+            }]
+        },
+        options: {
+            indexAxis: 'y', // Barras horizontales
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { display: false }, y: { grid: { display: false } } }
+        }
+    });
+
+    // 2. Gráfico de Líneas (Tendencia)
+    const ctxLine = document.getElementById('lineChart').getContext('2d');
+    new Chart(ctxLine, {
+        type: 'line',
+        data: {
+            labels: ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'],
+            datasets: [{
+                label: 'Ingresos',
+                data: [10000, 22000, 20000, 32000, 28000, 38000], // Datos de ejemplo
+                borderColor: '#115e59', // Verde oscuro
+                tension: 0.4, // Curva suave
+                pointRadius: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { grid: { display: false } }, y: { grid: { display: false } } }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,5 @@
+body { font-family: Inter, Roboto, Arial, sans-serif; font-size:16px; }
+#sidebar { width:220px; min-height:100vh; }
+.form-control-lg { font-size:18px; padding:0.625rem 0.75rem; }
+.btn-lg { padding:0.6rem 1rem; font-size:18px; }
+.table-danger { background-color:#ffe5e5; }

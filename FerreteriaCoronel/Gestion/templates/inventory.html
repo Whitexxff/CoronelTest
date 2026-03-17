@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}Inventario{% endblock %}
+
+{% block content %}
+<style>
+    /* Estilos específicos para igualar la imagen de referencia */
+    .filter-tab {
+        border: 1px solid #E5E7EB;
+        background: white;
+        color: #374151;
+        font-weight: 500;
+        padding: 8px 16px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .filter-tab:hover { background: #F9FAFB; }
+    
+    /* Grupo de pestañas unidas */
+    .filter-group .filter-tab:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+    .filter-group .filter-tab:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; border-left: none; }
+    .filter-group .filter-tab:not(:first-child):not(:last-child) { border-left: none; }
+
+    /* Estados Activos (Simulados según imagen) */
+    .filter-tab.active-all { background: #E0F2FE; color: #0369A1; border-color: #BAE6FD; }
+    .filter-tab.active-low { background: #FFEDD5; color: #C2410C; border-color: #FED7AA; }
+    .filter-tab.active-out { background: #FEE2E2; color: #B91C1C; border-color: #FECACA; }
+
+    /* Barra de progreso Stock */
+    .stock-progress { height: 6px; width: 60px; background: #E5E7EB; border-radius: 3px; margin-top: 5px; overflow: hidden; }
+    .stock-bar { height: 100%; border-radius: 3px; }
+    
+    /* Acciones */
+    .action-btn { color: #6B7280; font-size: 1.1rem; padding: 5px; transition: 0.2s; cursor: pointer; }
+    .action-btn:hover { color: #111827; transform: scale(1.1); }
+    .action-delete:hover { color: #EF4444; }
+
+    /* Botones Superiores */
+    .btn-white-shadow {
+        background: white; border: 1px solid #E5E7EB; color: #374151;
+        font-weight: 600; padding: 10px 20px; border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05); display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-white-shadow:hover { background: #f9fafb; color: #111827; }
+</style>
+
+<div class="module-container fade-in">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0 fw-bold text-dark" style="letter-spacing: -0.5px;">Control de Inventario</h4>
+        <div class="d-flex gap-3">
+            <a href="{% url 'product_create' %}" class="btn-white-shadow text-decoration-none">
+                <i class="fas fa-plus text-success"></i> Registrar Nuevo Producto
+            </a>
+            <button class="btn-white-shadow">
+                <i class="fas fa-file-excel text-success"></i> Exportar Excel
+            </button>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 gap-3">
+        <div class="position-relative" style="width: 400px;">
+            <i class="fas fa-search text-muted position-absolute" style="left: 15px; top: 50%; transform: translateY(-50%);"></i>
+            <input type="text" class="form-control rounded-pill ps-5 py-2 border" placeholder="Buscar por nombre, SKU o marca" value="{{ request.GET.q }}">
+        </div>
+
+        <div class="d-flex gap-3 align-items-center">
+            <select class="form-select rounded-pill border py-2" style="width: 200px; cursor: pointer;">
+                <option>Todas las categorías</option>
+                {% for cat in categorias %}
+                <option value="{{ cat.id }}">{{ cat.nombre }}</option>
+                {% endfor %}
+            </select>
+
+            <div class="d-flex filter-group">
+                <a href="?estado=todos" class="text-decoration-none filter-tab active-all">Todos</a>
+                <a href="?estado=bajo" class="text-decoration-none filter-tab">Stock Bajo</a>
+                <a href="?estado=sin" class="text-decoration-none filter-tab">Sin Stock</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light" style="background-color: #F3F4F6;">
+                    <tr>
+                        <th class="ps-4 py-3 text-secondary text-uppercase small fw-bold" style="width: 30%;">Información del Producto</th>
+                        <th class="text-secondary text-uppercase small fw-bold">Código</th>
+                        <th class="text-secondary text-uppercase small fw-bold">Categoría</th>
+                        <th class="text-secondary text-uppercase small fw-bold">Costo</th>
+                        <th class="text-secondary text-uppercase small fw-bold">Stock</th>
+                        <th class="text-end pe-4 text-secondary text-uppercase small fw-bold">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white">
+                    {% for producto in productos %}
+                    <tr>
+                        <td class="ps-4 py-3" style="border-left: 4px solid {% if producto.stock_actual == 0 %}#EF4444{% elif producto.stock_actual <= producto.stock_critico %}#F59E0B{% else %}transparent{% endif %};">
+                            <span class="fw-bold text-dark">{{ producto.nombre }}</span>
+                        </td>
+                        
+                        <td><span class="text-primary fw-bold small">{{ producto.codigo }}</span></td>
+                        
+                        <td><span class="badge bg-light text-secondary border fw-normal">{{ producto.categoria.nombre|default:"General" }}</span></td>
+                        
+                        <td class="fw-bold text-dark">${{ producto.precio }}</td>
+                        
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold text-dark small">{{ producto.stock_actual }} <span class="text-muted" style="font-size: 0.7em;">uni.</span></span>
+                            </div>
+                            <div class="stock-progress">
+                                <div class="stock-bar" style="width: {% if producto.stock_actual > 100 %}100%{% else %}{{ producto.stock_actual }}%{% endif %}; background-color: {% if producto.stock_actual == 0 %}#EF4444{% elif producto.stock_actual <= producto.stock_critico %}#F59E0B{% else %}#10B981{% endif %};"></div>
+                            </div>
+                        </td>
+                        
+                        <td class="text-end pe-4">
+                            <div class="d-flex justify-content-end gap-3">
+                                <a href="{% url 'product_edit' producto.id %}" class="action-btn" title="Editar"><i class="fas fa-pencil-alt"></i></a>
+                                <button class="action-btn border-0 bg-transparent" title="Sumar Stock" data-bs-toggle="modal" data-bs-target="#stockModal{{ producto.id }}"><i class="fas fa-plus"></i></button>
+                                <button class="action-btn border-0 bg-transparent" title="Pedir" onclick="prepararPedido(...)"><i class="far fa-envelope"></i></button>
+                                <button class="action-btn action-delete border-0 bg-transparent" title="Eliminar" onclick="confirmarBorrado({{ producto.id }}, '{{ producto.nombre }}', 'producto')"><i class="far fa-trash-alt"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="card-footer bg-white border-0 py-3 px-4 d-flex justify-content-between align-items-center">
+            <small class="text-muted">Mostrando <span class="fw-bold text-dark">{{ productos.count }}</span> productos registrados</small>
+            <div class="d-flex gap-2">
+                <button class="btn btn-light btn-sm rounded"><i class="fas fa-chevron-left"></i></button>
+                <button class="btn btn-light btn-sm rounded"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
